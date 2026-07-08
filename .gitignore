@@ -1,0 +1,5 @@
+*.apk
+*.xapk
+*.dex
+unpacked/
+_work/
