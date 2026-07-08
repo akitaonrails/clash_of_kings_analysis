@@ -1,0 +1,29 @@
+package com.bumptech.glide.load.engine.bitmap_recycle;
+
+import com.smartfoxserver.v2.protocol.serialization.DefaultObjectDumpFormatter;
+import java.util.Map;
+import java.util.TreeMap;
+
+/* JADX INFO: loaded from: classes.dex */
+class PrettyPrintTreeMap<K, V> extends TreeMap<K, V> {
+    PrettyPrintTreeMap() {
+    }
+
+    @Override // java.util.AbstractMap
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("( ");
+        for (Map.Entry<K, V> entry : entrySet()) {
+            sb.append(DefaultObjectDumpFormatter.TOKEN_INDENT_OPEN);
+            sb.append(entry.getKey());
+            sb.append(':');
+            sb.append(entry.getValue());
+            sb.append("}, ");
+        }
+        if (!isEmpty()) {
+            sb.replace(sb.length() - 2, sb.length(), "");
+        }
+        sb.append(" )");
+        return sb.toString();
+    }
+}

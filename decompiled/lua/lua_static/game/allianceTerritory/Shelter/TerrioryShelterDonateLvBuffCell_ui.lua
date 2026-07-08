@@ -1,0 +1,47 @@
+----------------------------
+-- Author: Elex
+-- Date: 2020-06-09 Tuesday
+----------------------------
+
+--#pre
+local Drequire = Drequire
+local Dprint = Dprint
+
+local CustomUtility = Drequire("Editor.CustomUtility")
+local ButtonSmoker = Drequire("Editor.ButtonSmoker")
+local TableViewSmoker = Drequire("Editor.TableViewSmoker")
+local LabelSmoker = Drequire("Editor.LabelSmoker")
+local MarqueeSmoker = Drequire("Editor.MarqueeSmoker")
+local NodeSmoker = Drequire("Editor.NodeSmoker")
+local ParticleSmoker = Drequire("Editor.ParticleSmoker")
+local GroupSmoker = Drequire("Editor.GroupSmoker")
+
+--#class
+local TerrioryShelterDonateLvBuffCell_ui = class("TerrioryShelterDonateLvBuffCell_ui")
+
+--#ui propertys
+
+
+--#function
+function TerrioryShelterDonateLvBuffCell_ui:create(owner, viewType, paramTable)
+	local ret = TerrioryShelterDonateLvBuffCell_ui.new()
+	CustomUtility:DoRes(0, true)
+	CustomUtility:LoadUi("TerrioryShelterDonateLvBuffCell.ccbi", ret, owner, false, viewType, paramTable)
+	NodeSmoker:registerNodeEvent(ret)
+	ret:initLang()
+	return ret
+end
+
+function TerrioryShelterDonateLvBuffCell_ui:initLang()
+end
+
+function TerrioryShelterDonateLvBuffCell_ui:onEnter()
+	NodeSmoker:forwardFunction(self, "onEnter")
+end
+
+function TerrioryShelterDonateLvBuffCell_ui:onExit()
+	NodeSmoker:forwardFunction(self, "onExit")
+end
+
+return TerrioryShelterDonateLvBuffCell_ui
+

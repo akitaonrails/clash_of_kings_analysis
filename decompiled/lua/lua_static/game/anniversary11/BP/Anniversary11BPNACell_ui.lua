@@ -1,0 +1,80 @@
+----------------------------
+-- Author: Elex
+-- Date: 2025-11-24 Monday
+----------------------------
+
+--#pre
+local Drequire = Drequire
+local Dprint = Dprint
+
+local CustomUtility = Drequire("Editor.CustomUtility")
+local ButtonSmoker = Drequire("Editor.ButtonSmoker")
+local TableViewSmoker = Drequire("Editor.TableViewSmoker")
+local LabelSmoker = Drequire("Editor.LabelSmoker")
+local MarqueeSmoker = Drequire("Editor.MarqueeSmoker")
+local NodeSmoker = Drequire("Editor.NodeSmoker")
+local ParticleSmoker = Drequire("Editor.ParticleSmoker")
+local GroupSmoker = Drequire("Editor.GroupSmoker")
+
+--#class
+local Anniversary11BPNACell_ui = class("Anniversary11BPNACell_ui")
+
+--#ui propertys
+
+
+--#function
+function Anniversary11BPNACell_ui:create(owner, viewType, paramTable)
+	local ret = Anniversary11BPNACell_ui.new()
+	CustomUtility:DoRes(0, true)
+	CustomUtility:DoRes(0, true)
+	CustomUtility:LoadUi("Anniversary11BPNACell.ccbi", ret, owner, false, viewType, paramTable)
+	NodeSmoker:registerNodeEvent(ret)
+	ret:initLang()
+	return ret
+end
+
+function Anniversary11BPNACell_ui:initLang()
+	LabelSmoker:setText(self.m_pLabelTTF50, "164236")
+	LabelSmoker:setText(self.m_pLabelTTF51, "164236")
+	LabelSmoker:setText(self.m_pLabelTTF52, "164236")
+	LabelSmoker:setText(self.m_pLabelTTF53, "164236")
+end
+
+function Anniversary11BPNACell_ui:onEnter()
+	NodeSmoker:forwardFunction(self, "onEnter")
+end
+
+function Anniversary11BPNACell_ui:onExit()
+	NodeSmoker:forwardFunction(self, "onExit")
+end
+
+function Anniversary11BPNACell_ui:onClickBtnGet(pSender, event)
+	ButtonSmoker:forwardFunction(self, "onClickBtnGet", pSender, event)
+end
+
+function Anniversary11BPNACell_ui:onBuyClick(pSender, event)
+	ButtonSmoker:forwardFunction(self, "onBuyClick", pSender, event)
+end
+
+function Anniversary11BPNACell_ui:onClickBtnGet(pSender, event)
+	ButtonSmoker:forwardFunction(self, "onClickBtnGet", pSender, event)
+end
+
+function Anniversary11BPNACell_ui:onBuyClick(pSender, event)
+	ButtonSmoker:forwardFunction(self, "onBuyClick", pSender, event)
+end
+
+function Anniversary11BPNACell_ui:onClickBtnGet(pSender, event)
+	ButtonSmoker:forwardFunction(self, "onClickBtnGet", pSender, event)
+end
+
+function Anniversary11BPNACell_ui:onBuyClick(pSender, event)
+	ButtonSmoker:forwardFunction(self, "onBuyClick", pSender, event)
+end
+
+function Anniversary11BPNACell_ui:onClickBtnGet(pSender, event)
+	ButtonSmoker:forwardFunction(self, "onClickBtnGet", pSender, event)
+end
+
+return Anniversary11BPNACell_ui
+

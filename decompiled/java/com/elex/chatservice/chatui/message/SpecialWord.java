@@ -1,0 +1,74 @@
+package com.elex.chatservice.chatui.message;
+
+import android.text.SpannableStringBuilder;
+import android.text.TextUtils;
+import com.elex.chatservice.chatui.log.SDKLog;
+import com.elex.chatservice.model.MsgItem;
+import org.json.JSONObject;
+
+/* JADX INFO: loaded from: classes.dex */
+public class SpecialWord extends MessageSpan {
+    private static final String TAG = "SpecialWord";
+    protected String mContent;
+    protected String mTextColor;
+    protected String mUnderlineColor;
+
+    @Override // com.elex.chatservice.chatui.message.MessageSpan
+    public /* bridge */ /* synthetic */ void setContentType(int i) {
+        super.setContentType(i);
+    }
+
+    @Override // com.elex.chatservice.chatui.message.MessageSpan
+    public void appendSpan(MsgItem msgItem, String str, boolean z, SpannableStringBuilder spannableStringBuilder) {
+        if (TextUtils.isEmpty(str) || spannableStringBuilder == null) {
+            return;
+        }
+        String text = getText(this.mContent, this.mContentType, this.mProName);
+        if (TextUtils.isEmpty(text)) {
+            return;
+        }
+        appendTextSpan(msgItem, str, spannableStringBuilder, text, this.mTextColor, this.mBackgroundColor, this.mUnderlineColor, this.mClickInfo, z);
+    }
+
+    @Override // com.elex.chatservice.chatui.message.MessageSpan
+    public JSONObject toJson() {
+        JSONObject json = super.toJson();
+        try {
+            json.putOpt("content", this.mContent);
+            json.putOpt("color", this.mTextColor);
+            json.putOpt("underlineColor", this.mUnderlineColor);
+        } catch (Exception e) {
+            SDKLog.d(TAG, "toJson err:", e);
+        }
+        return json;
+    }
+
+    public static SpecialWord parse(String str) {
+        try {
+            if (TextUtils.isEmpty(str)) {
+                throw new IllegalArgumentException("Json is null!");
+            }
+            return parse(new JSONObject(str));
+        } catch (Exception e) {
+            SDKLog.e(TAG, "parse special word err:", e);
+            return null;
+        }
+    }
+
+    public static SpecialWord parse(JSONObject jSONObject) {
+        try {
+            if (jSONObject == null) {
+                throw new IllegalArgumentException("Special Word is null!");
+            }
+            SpecialWord specialWord = new SpecialWord();
+            specialWord.mContent = jSONObject.optString("content");
+            specialWord.mTextColor = jSONObject.optString("color");
+            specialWord.mUnderlineColor = jSONObject.optString("underlineColor");
+            parse(specialWord, jSONObject);
+            return specialWord;
+        } catch (Exception e) {
+            SDKLog.e(TAG, "parse special word err:", e);
+            return null;
+        }
+    }
+}

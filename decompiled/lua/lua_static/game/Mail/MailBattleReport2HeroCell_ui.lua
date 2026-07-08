@@ -1,0 +1,46 @@
+----------------------------
+-- Author: Elex
+-- Date: 2019-10-31 Thursday
+----------------------------
+
+--#pre
+local Drequire = Drequire
+local Dprint = Dprint
+
+local CustomUtility = Drequire("Editor.CustomUtility")
+local ButtonSmoker = Drequire("Editor.ButtonSmoker")
+local TableViewSmoker = Drequire("Editor.TableViewSmoker")
+local LabelSmoker = Drequire("Editor.LabelSmoker")
+local MarqueeSmoker = Drequire("Editor.MarqueeSmoker")
+local NodeSmoker = Drequire("Editor.NodeSmoker")
+local ParticleSmoker = Drequire("Editor.ParticleSmoker")
+local GroupSmoker = Drequire("Editor.GroupSmoker")
+
+--#class
+local MailBattleReport2HeroCell_ui = class("MailBattleReport2HeroCell_ui")
+
+--#ui propertys
+
+
+--#function
+function MailBattleReport2HeroCell_ui:create(owner, viewType, paramTable)
+	local ret = MailBattleReport2HeroCell_ui.new()
+	CustomUtility:LoadUi("NEW_BattleReport2_HeroCell.ccbi", ret, owner, false, viewType, paramTable)
+	NodeSmoker:registerNodeEvent(ret)
+	ret:initLang()
+	return ret
+end
+
+function MailBattleReport2HeroCell_ui:initLang()
+end
+
+function MailBattleReport2HeroCell_ui:onEnter()
+	NodeSmoker:forwardFunction(self, "onEnter")
+end
+
+function MailBattleReport2HeroCell_ui:onExit()
+	NodeSmoker:forwardFunction(self, "onExit")
+end
+
+return MailBattleReport2HeroCell_ui
+

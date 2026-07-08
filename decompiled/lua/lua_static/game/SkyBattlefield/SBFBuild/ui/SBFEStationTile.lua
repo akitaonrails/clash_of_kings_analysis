@@ -1,0 +1,292 @@
+
+--税收占 分两阶段
+local skyController = require("game.SkyBattlefield.SBFInnerController.SkyBattlefieldController")
+
+SBFEStationTile = class("SBFEStationTile", function()
+    return NewBaseTileLuaInfo:call("create")
+end
+)
+
+function SBFEStationTile:create( index )
+    local tile = SBFEStationTile.new(index)
+    if tile:initView(index) then
+        return tile
+    end
+end
+
+function SBFEStationTile:ctor(index)
+    self.cityIndex = index
+end
+
+function SBFEStationTile:initView( index )
+    self:call("setCityIndex", index)
+    if self:call("initTile", true) == false then return false  end
+
+    local cityInfo = self:call("getCityInfo")
+    if nil == cityInfo then return false end
+
+    self.cityInfo = cityInfo
+    self.luaMap = cityInfo:call("getLuaMap")
+    -- dump(self.luaMap)
+    -- 可否能援助
+    self.canReplenishTroops = true  
+   
+    self.dataBack = false
+    self.myCampId = tonumber(skyController.getInstance().myCampId) 
+    --如果还没有被占领 那默认为自己阵营
+    self.buildCampId = skyController.getInstance():getBuildCampId(self.luaMap)
+
+    registerNodeEventHandler(self)
+    self:call("addToParent")
+    self:refreshView()
+
+    self:createShareBtn()
+    return true
+end
+
+function SBFEStationTile:onEnter()
+    registerScriptObserver(self, self.refreshDetail, "GET_WORLD_DETAIL_CMD_BACK")
+
+    Dprint("@@ WorldDetailCommand send",self.cityInfo:getProperty("tileServerId"))
+    local WorldDetailCommand = Drequire("game.command.WorldDetailCommand")
+    local cmd = WorldDetailCommand:create(self.cityIndex, self.cityInfo:getProperty("tileServerId"))
+    cmd:send()
+end
+
+function SBFEStationTile:onExit()
+    unregisterScriptObserver(self, "GET_WORLD_DETAIL_CMD_BACK")
+end
+function SBFEStationTile:refreshDetail(ref)
+    local data = dictToLuaTable(ref)
+    if ref == nil then
+        return
+    end
+    dump(data,"@@ SBFEStationTile")
+
+    local isInWorld = WorldController:call("getInstance"):getProperty("isInWorld")
+    if not isInWorld then 
+        return 
+    end
+
+    self.data = data
+    if not skyController.getInstance():checkBuidId(self.luaMap.sky_build_id) then
+        return 
+    end
+    local uidList = string.split(data.ownerList,";")
+    local playerInfo = GlobalData:call("shared"):getProperty("playerInfo")
+	local info_uid = playerInfo:getProperty("uid")
+    for key, v in pairs(uidList) do
+        if v == info_uid  then
+            self.canReplenishTroops = false
+            break
+        end
+    end
+    self:refreshView()
+end
+
+function SBFEStationTile:createShareBtn()
+    local point = WorldController:call("getPointByIndex", tonumber(self.cityIndex))
+    local menuItem = SBFEController.getInstance():getShareButton(point,0)
+    self:call("addNewNodeToRootNode", menuItem)
+end
+
+function SBFEStationTile:refreshView()
+    local function setCallBack(name, index, func, state)
+        local function callback() func(self) end
+        self:call("setButtonName", index, name)
+        self:call("setButtonState", index, state)
+        self:call("setButtonCallback", index, cc.CallFunc:create(callback))
+    end
+     
+    if  skyController.getInstance().currentStage ~=  SkyStageType.SKY_WAR then 
+        self:call("setButtonCount", 2)
+        setCallBack(getLang("41576003"), 3, self.information, TileButtonState.ButtonCommercial) -- 108730=说明
+       -- setCallBack(getLang("41576038"), 2, self.scout, TileButtonState.ButtonScout) -- 108539=侦查 
+        setCallBack(getLang("115331"), 2, self.clickDetail, TileButtonState.ButtonInformation)
+    else 
+        -- 是否可集结
+        local canAssemble = skyController.getInstance():checkCampAssemble()
+        if  self.myCampId == self.buildCampId then --确定的建筑阵营 then
+            -- 自己方
+            --if WorldController:call("isHasMyMarchAtIndex", self.cityIndex) then
+            if self.canReplenishTroops then
+                local count = canAssemble and 4 or 3
+                self:call("setButtonCount", count)                 
+                setCallBack(getLang("9711735"), 1, self.clickTroopDetail, TileButtonState.ButtonCOSSoldireInfo)--部队详情
+                setCallBack(getLang("108728"), 3, self.onClickSurpport, TileButtonState.ButtonSupport) -- 士兵援助
+                setCallBack(getLang("115331"), 2, self.clickDetail, TileButtonState.ButtonInformation)
+                if canAssemble then         
+                    setCallBack(getLang("80000263"), 4, self.clickTeamHelp, TileButtonState.ButtonKingdomRally)--组队援助
+                end 
+            else
+                self:call("setButtonCount", 2)
+                setCallBack(getLang("9711735"), 2, self.clickTroopDetail, TileButtonState.ButtonCOSSoldireInfo)--部队详情
+                setCallBack(getLang("115331"), 3, self.clickDetail, TileButtonState.ButtonInformation)
+            end 
+        else
+            local count = canAssemble and 4 or 3
+            self:call("setButtonCount", count) 
+            setCallBack(getLang("108722"), 1, self.clickDetect, TileButtonState.ButtonScout)--侦查
+            setCallBack(getLang("108723"), 3, self.clickAttack, TileButtonState.ButtonMarch)-- 攻击
+            setCallBack(getLang("115331"), 2, self.clickDetail, TileButtonState.ButtonInformation)
+            if canAssemble then 
+                setCallBack(getLang("80000263"), 4, self.clickDeclareWar, TileButtonState.ButtonKingdomRally)--宣战  
+            end 
+        end  
+     end 
+      
+end
+function SBFEStationTile:information( ... )
+    if CCCommonUtilsForLua:isFunOpenByKey("sky_bodyguard") then
+        SBFEController.getInstance():showPopView()
+    else
+        CCCommonUtilsForLua:call("flyHint", "", "", getLang("102192"))
+    end
+    self:closeTile()
+end 
+
+function SBFEStationTile:scout( ... )
+    local cmdData = {}
+    cmdData.index = tonumber(self.luaMap.sky_type or 2)
+    cmdData.type = 1
+    SBFMController.getInstance():test(cmdData)
+    self:closeTile()
+end 
+
+function SBFEStationTile:clickTroopDetail( ... )
+    -- 部队详情
+    -- SoundController:call("playEffects", Music_Sfx_click_button)
+    
+    local uuid = ""
+    local marchInfo = WorldController:call("getInstance"):getProperty("m_marchInfo")
+    for k, v in pairs(marchInfo) do
+        if v:getProperty("ownerType") == PlayerType.PlayerSelf and v:getProperty("endPointIndex") == self.cityIndex then
+            uuid = v:getProperty("uuid")
+
+            if v:getProperty("teamUid") ~= "" then
+                uuid = v:getProperty("teamUid")
+            end
+        end
+    end
+
+    local dict = CCDictionary:create()
+    dict:setObject(CCString:create("TroopBuildingDetailView"), "name")
+    dict:setObject(CCString:create(uuid), "uuid")--marchId
+    dict:setObject(CCString:create(tostring(self.cityIndex)), "pointId")
+    LuaController:call("openPopViewInLua", dict)
+    self:closeTile()
+end
+function SBFEStationTile:clickTeamHelp( ... )
+    local function rally()
+        
+        local data = {}
+        data.type =   WorldCityType.SKYBATTLEFIELD_TAX_STATION
+        data.index =  self.cityIndex
+        data.config = self.luaMap
+     
+        
+        local view = Drequire("game.SkyBattlefield.SBFView.SBFIView.ui.SkyAssembleView"):create(1,data)
+         PopupViewController:addPopupView(view)
+
+        -- AllianceManager:call("openAllianceMassView",self.cityIndex,3)
+        self:closeTile()
+    end
+
+    local warningTips = ToolController:call("getBeforeBattleWarning")
+    if warningTips ~= "" then
+        YesNoDialog:call("show", warningTips, cc.CallFunc:create(rally))
+    else
+        rally()
+    end
+end
+
+function SBFEStationTile:clickDetail()
+	-- 详情
+    local data = {}
+    data.cityInfo = self.cityInfo
+    skyController.getInstance():openSkyWarInfoView(1,data)
+    self:closeTile()
+end
+
+function SBFEStationTile:goHome()
+    local uuid = WorldController:call("getMyMarchUuidAtIndex", self.cityIndex)
+    if uuid == "" then
+        dump("occur error")
+        return 
+    end
+
+    local dict = CCDictionary:create()
+    dict:setObject(CCString:create(tostring(uuid)), "marchId")
+    WorldMapView:call("afterMarchCancel", dict)
+
+    self:closeTile()
+end
+
+
+function SBFEStationTile:clickDetect( ... )
+    -- 侦查
+    -- 破罩
+
+    local current = WorldController:call("getCurrentMarchCount")
+    local max = WorldController:call("getMaxMarchCount")
+
+    if current >= max then
+        WorldController:call("showMarchAlert", max)
+        self:closeTile()
+        return 
+    end
+    
+    local detect = function ()
+        WorldController:call("openScoutView", self.cityIndex)
+    end
+    local warningTips = ToolController:call("getBeforeBattleWarning")
+    if warningTips ~= "" then
+        
+        YesNoDialog:call("show", warningTips, cc.CallFunc:create(detect))
+    else
+        detect()
+    end
+    self:closeTile()
+end
+
+function SBFEStationTile:onClickSurpport( ... )
+    local function doMarch()
+        SoundController:call("playEffects", Music_Sfx_click_button)
+        YuanJunTipView:call("openYuanYunView", self.cityIndex, self.cityInfo:getProperty("luaType"), 0)
+        self:closeTile()
+    end
+    local warningTips = ToolController:call("getBeforeBattleWarning")
+    local cityInfo = WorldController:call("getCityInfoByIndex", self.cityIndex)
+
+    if warningTips ~= "" then
+       
+            YesNoDialog:call("show", warningTips, cc.CallFunc:create(doMarch))
+
+    else
+        doMarch()
+    end
+end
+
+function SBFEStationTile:clickDeclareWar( ... )
+    self:clickTeamHelp()
+end
+
+function SBFEStationTile:clickAttack()
+    local warningTips = ToolController:call("getBeforeBattleWarning")
+    local function doMarch()
+        WorldController:call("openMarchDeploy", self.cityIndex, 1, 0, MarchMethodType.MethodBattle)
+        self:closeTile()
+    end
+    if warningTips ~= "" then
+        YesNoDialog:call("show", warningTips, cc.CallFunc:create(doMarch))
+    else
+        doMarch()
+    end
+end
+
+
+function SBFEStationTile:closeTile()
+    self = tolua.cast(self, "NewBaseTileLuaInfo")
+    
+    self:call("closeThis")
+end

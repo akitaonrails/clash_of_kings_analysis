@@ -1,0 +1,167 @@
+local HolyLandBPPayView = class("HolyLandBPPayView", function() return PopupBaseView:create() end)
+
+function HolyLandBPPayView.create(params)
+    CCLoadSprite:call("loadDynamicResourceByName", "57394_face")
+    CCLoadSprite:call("loadDynamicResourceByName", "LordsTerritory_face")
+    local view = HolyLandBPPayView.new()
+    Drequire("game.holyland.bp.HolyLandBPPayView_ui"):create(view, 0)
+    registerTouchHandler(view)
+    view:setTouchEnabled(true)
+    view:refreshView(params)
+    return view
+end
+
+function HolyLandBPPayView:refreshView(params)
+
+    local size =    self:getContentSize()
+    local payNode =  Drequire("game.LiBao.BullionPayment.BullionPaymentTitle"):create(self,ccp(0,size.height- 66))
+    
+    self.payButton1 =  Drequire("game.LiBao.BullionPayment.NewPaymentButton"):create({rootNode = self.ui.m_pNodePay1 ,hideNodeName = "m_pNodePay1",parent = self.ui})
+    self.payButton2 =  Drequire("game.LiBao.BullionPayment.NewPaymentButton"):create({rootNode = self.ui.m_pNodePay2 ,hideNodeName = "m_pNodePay2",parent = self.ui})
+
+    self.exchangeId1 = params[1].exchangeId
+    self.exchangeId2 = params[2].exchangeId
+    self.isBuy1 = params[1].isBuy ~= "0"
+    self.isBuy2 = params[2].isBuy ~= "0"
+    self.rate1 = tonumber(params[1].discount)
+    self.rate2 = tonumber(params[2].discount)
+ 
+    self:initView()
+end
+ 
+function HolyLandBPPayView:initView()
+    local GoldExchangeList = LiBaoController.getInstance():getGoldExchangeList()
+    local _giftId = {self.exchangeId1, self.exchangeId2}
+    local _isUnlock = {self.isBuy1, self.isBuy2}
+    
+    self.ui.m_labelTitle:setString(getLang("52689938"))
+    self.ui.m_nodeDesc:removeAllChildren()
+    local _scrollView = cc.ScrollView:create()
+    local _viewSize = self.ui.m_nodeDesc:getContentSize()
+    _scrollView:setViewSize(_viewSize)
+    _scrollView:setDirection(cc.SCROLLVIEW_DIRECTION_VERTICAL)
+    _scrollView:ignoreAnchorPointForPosition(true)
+    _scrollView:setClippingToBounds(true)
+    _scrollView:setBounceable(true)
+    self.ui.m_nodeDesc:addChild(_scrollView) 
+    local _height = 0
+    local _nodeMain = cc.Node:create()
+
+    local rate = {self.rate1, self.rate2}
+    local name = {"52689939", "52689940"}
+    local desc = {"52689941", "52689942"}
+    
+    for i = 1, 2 do
+        -- 名称
+        self.ui["m_lableName" .. i]:setString(getLang(name[i]))
+        self.ui["m_labelOff" .. i]:setString(math.floor(rate[i]*100) .. "%")
+
+        local newRate = ""
+        if _isUnlock[i] then
+            self.ui["m_nodeBtnDesc" .. i]:setVisible(false)
+            self.ui["m_btnVip" .. i]:setEnabled(false)
+            CCCommonUtilsForLua:setButtonTitle(self.ui["m_btnVip" .. i], getLang("169108")) --169108=已购买
+        else
+            local _giftItem = GoldExchangeList[_giftId[i]]
+            if _giftItem then
+                -- 价格
+                local _oldPrice = LuaController:call("getDollarString", _giftItem.oldprice, "")
+                local _newPrice = LuaController:call("getDollarString", _giftItem.dollar, _giftItem.product_id)
+                
+                --self.ui["m_labelPriceA" .. i]:setString(_oldPrice)
+                self.ui["m_labelPriceB" .. i]:setString(_newPrice)
+                if self["payButton".. i] then 
+                    self["payButton".. i]:setString( math.ceil(tonumber( _giftItem.dollar or 0)))
+                end 
+                
+                newRate = tostring(math.floor(tonumber(_giftItem.dollar)*rate[i]))
+            end
+        end
+
+         -- 描述
+        local dec = getLang(desc[i], newRate)
+        local _richDesc = IFHyperlinkText:call("create", dec, cc.size(220, 30), true)
+        _richDesc:setAnchorPoint(cc.p(0.5, 1))
+        if i == 1 then
+            _richDesc:setPositionX(130)
+        else
+            _richDesc:setPositionX(420)
+        end
+        _nodeMain:addChild(_richDesc)
+        if _richDesc:getContentSize().height > _height then
+            _height = _richDesc:getContentSize().height
+        end
+    end
+
+    _scrollView:addChild(_nodeMain)
+    _nodeMain:setPosition(cc.p(0, _height))
+    _nodeMain:setAnchorPoint(cc.p(0, 1))
+    _scrollView:setContentSize(cc.size(_viewSize.width, _height))
+    _scrollView:setContentOffset(cc.p(0, _viewSize.height - _height))
+    if _height < _viewSize.height then
+        _scrollView:setTouchEnabled(false)
+    end
+end
+
+-- 更新vip状态
+function HolyLandBPPayView:refreshVip(ref)
+	local id = ref and ref:getCString()
+	if id then
+		if id == self.exchangeId1 then
+			self.isBuy1 = true
+		elseif id == self.exchangeId2 then
+			self.isBuy2 = true
+		end
+        self:initView()
+        CCSafeNotificationCenter:postNotification("MsgActivityBlessingPaySucc")
+	end
+end
+
+function HolyLandBPPayView:onEnter()
+    registerScriptObserver(self, self.refreshVip, PAYMENT_COMMAND_RETURN)
+end
+
+function HolyLandBPPayView:onExit()
+    unregisterScriptObserver(self, PAYMENT_COMMAND_RETURN)
+ end
+
+-- 点击购买1
+function HolyLandBPPayView:onClickBtnVip1()
+    self.ui.m_btnVip1:setEnabled(false)
+    if self.isBuy1 == true then
+        CCCommonUtilsForLua:call("flyHint", "", "", getLang("164237"))
+    else
+        LiBaoController.getInstance():callPayment(self.exchangeId1)
+    end
+end
+
+-- 点击购买2
+function HolyLandBPPayView:onClickBtnVip2()
+    self.ui.m_btnVip2:setEnabled(false)
+    if self.isBuy2 == true then
+        CCCommonUtilsForLua:call("flyHint", "", "", getLang("164237"))
+    else
+        LiBaoController.getInstance():callPayment(self.exchangeId2)
+    end
+end
+
+-- 点击关闭
+function HolyLandBPPayView:onClickBtnClose()
+    PopupViewController:call("removePopupView", self)
+end
+
+function HolyLandBPPayView:onTouchBegan(x, y)
+    if touchInside(self.ui.m_sprBg, x, y) then
+        return false
+    end
+    return true
+end
+
+function HolyLandBPPayView:onTouchMoved(x, y)
+end
+
+function HolyLandBPPayView:onTouchEnded(x, y)
+    self:onClickBtnClose()
+end
+
+return HolyLandBPPayView

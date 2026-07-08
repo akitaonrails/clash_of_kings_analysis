@@ -1,0 +1,31 @@
+package com.google.android.gms.wallet.callback;
+
+import android.os.Looper;
+import android.os.Message;
+import com.google.android.gms.common.internal.Preconditions;
+import com.google.android.gms.common.internal.safeparcel.SafeParcelableSerializer;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-wallet@@19.1.0 */
+/* JADX INFO: loaded from: classes5.dex */
+final class zza extends com.google.android.gms.internal.wallet.zzh {
+    final /* synthetic */ zzd zza;
+
+    /* JADX WARN: 'super' call moved to the top of the method (can break code semantics) */
+    zza(zzd zzdVar, Looper looper) {
+        super(looper);
+        this.zza = zzdVar;
+    }
+
+    @Override // android.os.Handler
+    public final void handleMessage(Message message) {
+        if (message.replyTo == null) {
+            return;
+        }
+        byte[] byteArray = message.getData().getByteArray("extra_callback_input");
+        Preconditions.checkNotNull(byteArray);
+        CallbackInput callbackInput = (CallbackInput) SafeParcelableSerializer.deserializeFromBytes(byteArray, CallbackInput.CREATOR);
+        String string = message.getData().getString("message_task_tag");
+        Preconditions.checkNotNull(string);
+        this.zza.zza.execute(new zzc(this.zza, callbackInput, message.replyTo, string, message.arg1));
+    }
+}
